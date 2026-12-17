@@ -86,15 +86,7 @@ jobs:
           make -j$(nproc)
           sudo make install
 
-          cat > /tmp/hxf_launcher.gp4 << 'EOF'
-  Content-ID = XX0999-HXFLAUNCHER_00-HAXEFLIXELLAUN00
-  Content-Type = Game
-  Title = HaxeFlixel Launcher
-  Version = 01.00
-  Category = HG
-  Parent-Level = 1
-  Resolution = 1920x1080
-EOF
+          printf 'Content-ID = XX0999-HXFLAUNCHER_00-HAXEFLIXELLAUN00\nContent-Type = Game\nTitle = HaxeFlixel Launcher\nVersion = 01.00\nCategory = HG\nParent-Level = 1\nResolution = 1920x1080\n' > /tmp/hxf_launcher.gp4
 
           cd ps4_launcher
           fake_pkg_generator /tmp/hxf_launcher.gp4 package hxf_launcher.pkg
