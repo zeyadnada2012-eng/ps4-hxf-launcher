@@ -39,10 +39,15 @@ jobs:
             wget \
             curl
 
+      - name: Checkout liborbis
+        uses: actions/checkout@v4
+        with:
+          repository: OpenOrbis/liborbis
+          path: /tmp/liborbis
+          submodules: recursive
+
       - name: Build OpenOrbis SDK from source
         run: |
-          # Build OpenOrbis SDK (includes compiler + all liborbis libraries)
-          git clone --recursive https://github.com/OpenOrbis/liborbis /tmp/liborbis
           cd /tmp/liborbis
           mkdir -p build && cd build
           cmake .. -DCMAKE_INSTALL_PREFIX=/opt/ps4sdk -DCMAKE_BUILD_TYPE=Release -G Ninja
