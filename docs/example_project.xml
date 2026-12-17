@@ -1,0 +1,163 @@
+<?xml version="1.0" encoding="utf-8"?>
+<project>
+
+    <!-- Basic Project Info -->
+    <meta title="My HaxeFlixel Game" package="com.example.mygame" version="1.0.0" company="MyStudio" />
+
+    <!-- Main Entry Point -->
+    <app main="Main" file="MyGame" path="export" />
+
+    <!-- Build Targets -->
+    <target name="windows" />
+    <target name="mac" />
+    <target name="linux" />
+    <target name="html5" />
+    <target name="android" />
+    <target name="ios" />
+
+    <!-- PS4 Target Configuration -->
+    <target name="ps4" if="ps4">
+        <compilerflag value="-DPS4" />
+        <compilerflag value="-DORBIS" />
+        <compilerflag value="-DSCE" />
+        <compilerflag value="-D_SCE_" />
+        <compilerflag value="-D__ORBIS__" />
+        <compilerflag value="-D__PS4__" />
+        <define name="SDL_JOYSTICK_PS4" />
+        <define name="SDL_VIDEO_PS4" />
+        <define name="SDL_AUDIO_PS4" />
+        <define name="SDL_FILE_PS4" />
+    </target>
+
+    <!-- Haxe Defines -->
+    <define name="FLIXEL" />
+    <define name="OPENFL" />
+    <define name="LIME" />
+
+    <!-- PS4 Specific Defines -->
+    <define name="PS4" if="ps4" />
+    <define name="CONSOLE" if="ps4" />
+    <define name="NO_INSTALL" if="ps4" />
+
+    <!-- Libraries -->
+    <haxelib name="flixel" />
+    <haxelib name="openfl" />
+    <haxelib name="lime" />
+    <haxelib name="hxcpp" />
+
+    <!-- Source Paths -->
+    <source path="source" />
+    <source path="assets" />
+
+    <!-- Assets -->
+    <assets path="assets/images" rename="images" embed="false" />
+    <assets path="assets/sounds" rename="sounds" embed="false" />
+    <assets path="assets/music" rename="music" embed="false" />
+    <assets path="assets/data" rename="data" embed="false" />
+    <assets path="assets/fonts" rename="fonts" embed="false" />
+
+    <!-- PS4 Specific Assets -->
+    <assets path="assets/ps4" rename="ps4" embed="false" if="ps4" />
+
+    <!-- Compiler Flags -->
+    <compilerflag value="-Danalytic_log" />
+    <compilerflag value="-Dfdb" if="debug" />
+
+    <!-- Release Optimizations -->
+    <compilerflag value="-O2" if="release" />
+    <compilerflag value="-Drelease" if="release" />
+
+    <!-- Debug Flags -->
+    <compilerflag value="-debug" if="debug" />
+    <compilerflag value="-Ddebug" if="debug" />
+
+    <!-- Window/Display Settings -->
+    <window
+        if="cpp"
+        resizable="false"
+        fullscreen="true"
+        width="1920"
+        height="1080"
+        background="#1a1a2e"
+        fps="60"
+        vsync="true"
+        hardware="true"
+        allow-shaders="true"
+        require-shaders="false"
+    />
+
+    <!-- PS4 Specific Window Settings -->
+    <window
+        if="ps4"
+        width="1920"
+        height="1080"
+        fullscreen="true"
+        vsync="true"
+        hardware="true"
+        allow-shaders="true"
+        require-shaders="false"
+        background="#1a1a2e"
+    />
+
+    <!-- Icon -->
+    <icon path="assets/images/icon.png" />
+
+    <!-- PS4 Icon -->
+    <icon path="assets/ps4/icon0.png" if="ps4" />
+
+    <!-- Splash Screen (optional) -->
+    <splash path="assets/images/splash.png" if="cpp" />
+
+    <!-- PS4 Param.sfo Settings -->
+    <config name="ps4_title_id" value="HXFGAME001" if="ps4" />
+    <config name="ps4_title" value="My HaxeFlixel Game" if="ps4" />
+    <config name="ps4_version" value="01.00" if="ps4" />
+    <config name="ps4_category" value="HG" if="ps4" />
+    <config name="ps4_parental_level" value="1" if="ps4" />
+    <config name="ps4_resolution" value="1920x1080" if="ps4" />
+
+    <!-- Architecture -->
+    <architecture name="x64" if="ps4" />
+
+    <!-- C++ Defines for PS4 -->
+    <ndll name="lime" if="ps4" />
+    <ndll name="openfl" if="ps4" />
+    <ndll name="flixel" if="ps4" />
+
+    <!-- Linker Flags for PS4 -->
+    <compilerflag value="-target x86_64-scei-ps4" if="ps4" />
+    <compilerflag value="-fPIC" if="ps4" />
+    <compilerflag value="-O2" if="ps4" />
+    <compilerflag value="-pipe" if="ps4" />
+    <compilerflag value="-fno-strict-aliasing" if="ps4" />
+    <compilerflag value="-std=c++17" if="ps4" />
+
+    <!-- Linker Libraries for PS4 -->
+    <compilerflag value="-lorbis2d" if="ps4" />
+    <compilerflag value="-lorbisAudio" if="ps4" />
+    <compilerflag value="-lorbisPad" if="ps4" />
+    <compilerflag value="-lorbisKeyboard" if="ps4" />
+    <compilerflag value="-lorbisFile" if="ps4" />
+    <compilerflag value="-lorbisGl" if="ps4" />
+    <compilerflag value="-lorbisNfs" if="ps4" />
+    <compilerflag value="-lpng" if="ps4" />
+    <compilerflag value="-ljpeg" if="ps4" />
+    <compilerflag value="-lfreetype" if="ps4" />
+    <compilerflag value="-lm" if="ps4" />
+    <compilerflag value="-lc" if="ps4" />
+    <compilerflag value="-lSceSystemService_stub" if="ps4" />
+    <compilerflag value="-lSceUserService_stub" if="ps4" />
+    <compilerflag value="-lScePad_stub" if="ps4" />
+    <compilerflag value="-lSceKeyboard_stub" if="ps4" />
+    <compilerflag value="-lSceAudio_stub" if="ps4" />
+    <compilerflag value="-lSceVideoOut_stub" if="ps4" />
+    <compilerflag value="-lSceIme_stub" if="ps4" />
+    <compilerflag value="-lSceSysmodule_stub" if="ps4" />
+
+    <!-- Exclude unnecessary libraries for PS4 -->
+    <compilerflag value="-Wl,--gc-sections" if="ps4" />
+
+    <!-- Classpath -->
+    <classpath name="source" />
+
+</project>

@@ -1,0 +1,271 @@
+name: Build PS4 HaxeFlixel Launcher
+
+on:
+  push:
+    branches: [main, master]
+    tags: ['v*']
+  pull_request:
+    branches: [main, master]
+  workflow_dispatch:  # Manual trigger
+
+permissions:
+  contents: read
+  packages: write
+
+env:
+  PS4_SDK_VERSION: "latest"
+
+jobs:
+  build:
+    name: Build Launcher (OpenOrbis)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            build-essential \
+            cmake \
+            ninja-build \
+            pkg-config \
+            libpng-dev \
+            libjpeg-dev \
+            libfreetype6-dev \
+            python3 \
+            python3-pip \
+            git \
+            wget \
+            curl
+
+      - name: Build OpenOrbis SDK
+        id: openorbis
+        run: |
+          # Clone and build OpenOrbis (liborbis)
+          git clone --recursive https://github.com/OpenOrbis/liborbis /tmp/liborbis
+          cd /tmp/liborbis
+          mkdir -p build && cd build
+          cmake .. \
+            -DCMAKE_INSTALL_PREFIX=/opt/ps4sdk \
+            -DCMAKE_BUILD_TYPE=Release \
+            -G Ninja
+          ninja -j$(nproc)
+          sudo ninja install
+          echo "PS4_SDK_PATH=/opt/ps4sdk" >> $GITHUB_ENV
+
+      - name: Verify SDK installation
+        run: |
+          ls -la /opt/ps4sdk/
+          /opt/ps4sdk/bin/clang --version
+
+      - name: Configure launcher build
+        run: |
+          cd ps4_launcher
+          mkdir -p build
+          cd build
+          cmake .. \
+            -DCMAKE_TOOLCHAIN_FILE=../toolchain.cmake \
+            -DPS4_SDK_PATH=/opt/ps4sdk \
+            -DCMAKE_BUILD_TYPE=Release \
+            -G Ninja
+
+      - name: Build launcher
+        run: |
+          cd ps4_launcher/build
+          ninja -j$(nproc)
+
+      - name: Create package structure
+        run: |
+          cd ps4_launcher
+          mkdir -p package/eboot package/assets
+          cp build/bin/hxf_launcher package/eboot/eboot.bin
+          cp assets/icon0.png package/icon0.png 2>/dev/null || echo "Using default icon"
+
+          # Create param.sfo
+          cat > package/param.sfo << 'EOF'
+    <?xml version="1.0" encoding="utf-8"?>
+    <paramsfo>
+      <param key="TITLE_ID" value="HXFLAUNCHER" />
+      <param key="TITLE" value="HaxeFlixel Launcher" />
+      <param key="VERSION" value="01.00" />
+      <param key="CATEGORY" value="HG" />
+      <param key="PARENTAL_LEVEL" value="1" />
+      <param key="RESOLUTION" value="1920x1080" />
+    </paramsfo>
+    EOF
+
+      - name: Build PKG with fake_pkg_generator
+        id: pkg
+        run: |
+          # Install fake_pkg_generator
+          cd /tmp
+          git clone https://github.com/ps4dev/fake_pkg_generator
+          cd fake_pkg_generator
+          make -j$(nproc)
+          sudo make install
+
+          # Create GP4 file
+          cat > /tmp/hxf_launcher.gp4 << 'EOF'
+    Content-ID = XX0999-HXFLAUNCHER_00-HAXEFLIXELLAUN00
+    Content-Type = Game
+    Title = HaxeFlixel Launcher
+    Version = 01.00
+    Category = HG
+    Parent-Level = 1
+    Resolution = 1920x1080
+    EOF
+
+          # Generate PKG
+          cd ps4_launcher
+          fake_pkg_generator /tmp/hxf_launcher.gp4 package hxf_launcher.pkg
+
+          # Verify
+          ls -la hxf_launcher.pkg
+          echo "PKG_PATH=ps4_launcher/hxf_launcher.pkg" >> $GITHUB_OUTPUT
+
+      - name: Upload PKG artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: hxf_launcher-pkg
+          path: ps4_launcher/hxf_launcher.pkg
+          retention-days: 30
+
+      - name: Create Release (on tag)
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v1
+        with:
+          files: ps4_launcher/hxf_launcher.pkg
+          generate_release_notes: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  build-games:
+    name: Build Example Games
+    runs-on: ubuntu-latest
+    needs: build
+    timeout-minutes: 30
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Haxe + Lime
+        run: |
+          # Install Haxe
+          wget -q https://github.com/HaxeFoundation/haxe/releases/download/4.3.6/haxe-4.3.6-linux64.tar.gz
+          tar -xzf haxe-4.3.6-linux64.tar.gz
+          sudo mv haxe /opt/haxe
+          sudo ln -s /opt/haxe/haxe /usr/local/bin/haxe
+          sudo ln -s /opt/haxe/haxelib /usr/local/bin/haxelib
+
+          # Setup haxelib
+          haxelib setup /opt/haxelib
+          haxelib install lime
+          haxelib install flixel
+          haxelib install openfl
+          haxelib run lime setup
+
+      - name: Setup PS4 toolchain for Haxe
+        run: |
+          mkdir -p ~/.haxe
+          cat > ~/.hxcpp_config.xml << 'EOF'
+    <?xml version="1.0" encoding="utf-8"?>
+    <xml>
+      <section id="ps4">
+        <set name="PS4_SDK_PATH" value="/opt/ps4sdk" />
+        <set name="compiler" value="clang" />
+        <set name="cflags" value="-target x86_64-scei-ps4 -fPIC -O2 -pipe" />
+        <set name="cppflags" value="-target x86_64-scei-ps4 -fPIC -O2 -pipe -std=c++17" />
+        <set name="ldflags" value="-target x86_64-scei-ps4 -Wl,--gc-sections" />
+        <set name="ar" value="llvm-ar" />
+        <set name="ranlib" value="llvm-ranlib" />
+      </section>
+    </xml>
+    EOF
+
+      - name: Build example game
+        run: |
+          cd ps4_launcher/docs
+          # Create a minimal example game
+          mkdir -p example_game/source
+          cat > example_game/project.xml << 'EOF'
+    <?xml version="1.0" encoding="utf-8"?>
+    <project>
+      <meta title="HxF Example" package="com.example.hxf" version="1.0.0" />
+      <app main="Main" file="HxFExample" path="export" />
+      <target name="ps4" if="ps4">
+        <compilerflag value="-DPS4 -DORBIS" />
+        <compilerflag value="-target x86_64-scei-ps4" />
+        <compilerflag value="-lorbis2d -lorbisAudio -lorbisPad -lorbisFile -lorbisGl" />
+        <compilerflag value="-lSceSystemService_stub -lScePad_stub -lSceAudio_stub -lSceVideoOut_stub" />
+      </target>
+      <haxelib name="flixel" />
+      <haxelib name="openfl" />
+      <haxelib name="lime" />
+      <source path="source" />
+      <window if="ps4" width="1920" height="1080" fullscreen="true" vsync="true" hardware="true" />
+    </project>
+    EOF
+
+          cat > example_game/source/Main.hx << 'EOF'
+    package;
+    import flixel.FlxGame;
+    import flixel.FlxState;
+    import openfl.display.Sprite;
+
+    class Main extends Sprite {
+      public function new() {
+        super();
+        addChild(new FlxGame(0, 0, PlayState, 1, 60, 60, false, false));
+      }
+    }
+
+    class PlayState extends FlxState {
+      override public function create() {
+        super.create();
+        var text = new flixel.text.FlxText(0, 0, FlxG.width, "HaxeFlixel on PS4!", 48);
+        text.screenCenter();
+        add(text);
+      }
+    }
+    EOF
+
+          cd example_game
+          lime build ps4 -release -v
+
+      - name: Package example game
+        run: |
+          cd ps4_launcher
+          python3 scripts/package_game.py docs/example_game/export/ps4/cpp \
+            --title-id HXFEXAMPLE \
+            --title "HxF Example Game" \
+            --output packaged_example
+
+      - name: Build example game PKG
+        run: |
+          cat > /tmp/hxf_example.gp4 << 'EOF'
+    Content-ID = XX0999-HXFEXAMPLE_00-HAXEFLIXELEXAM00
+    Content-Type = Game
+    Title = HxF Example Game
+    Version = 01.00
+    Category = HG
+    Parent-Level = 1
+    Resolution = 1920x1080
+    EOF
+
+          cd ps4_launcher
+          fake_pkg_generator /tmp/hxf_example.gp4 packaged_example hxf_example.pkg
+
+      - name: Upload example game PKG
+        uses: actions/upload-artifact@v4
+        with:
+          name: hxf_example_game-pkg
+          path: ps4_launcher/hxf_example.pkg
+          retention-days: 30

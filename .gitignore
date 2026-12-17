@@ -1,0 +1,43 @@
+# Build directories
+build/
+bin/
+package/
+*.o
+*.obj
+*.elf
+*.bin
+*.self
+*.prx
+
+# PS4 SDK
+/opt/ps4sdk/
+C:/ps4sdk/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+debug.log
+
+# Package output
+*.pkg
+*.gp4
+
+# Assets (large files)
+assets/*.png
+assets/*.jpg
+assets/*.ttf
+assets/*.otf
+
+# Temporary files
+*.tmp
+*.temp
