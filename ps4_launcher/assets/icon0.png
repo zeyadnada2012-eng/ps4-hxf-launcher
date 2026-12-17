@@ -1,0 +1,4 @@
+# This is a placeholder for the launcher icon
+# Replace with a real 512x512 PNG file
+# You can create one using:
+# convert -size 512x512 xc:#1a1a2e -fill "#5078c8" -draw "circle 256,256 256,100" -fill "#ffffff" -font DejaVu-Sans-Bold -pointsize 120 -gravity center -annotate +0+20 "HxF" icon0.png
