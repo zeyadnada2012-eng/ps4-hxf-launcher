@@ -86,19 +86,7 @@ jobs:
           mkdir -p package/eboot package/assets
           cp build/bin/hxf_launcher package/eboot/eboot.bin
           cp assets/icon0.png package/icon0.png 2>/dev/null || echo "Using default icon"
-
-          # Create param.sfo
-          cat > package/param.sfo << 'EOF'
-<?xml version="1.0" encoding="utf-8"?>
-<paramsfo>
-  <param key="TITLE_ID" value="HXFLAUNCHER" />
-  <param key="TITLE" value="HaxeFlixel Launcher" />
-  <param key="VERSION" value="01.00" />
-  <param key="CATEGORY" value="HG" />
-  <param key="PARENTAL_LEVEL" value="1" />
-  <param key="RESOLUTION" value="1920x1080" />
-</paramsfo>
-EOF
+          # param.sfo is generated from GP4 by fake_pkg_generator
 
       - name: Build PKG with fake_pkg_generator
         id: pkg
