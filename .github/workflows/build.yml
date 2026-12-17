@@ -14,7 +14,7 @@ permissions:
 
 jobs:
   build:
-    name: Build Launcher (OpenOrbis)
+    name: Build Launcher (OpenOrbis Docker)
     runs-on: ubuntu-latest
     timeout-minutes: 30
 
@@ -22,89 +22,64 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Install dependencies
+      - name: Build with OpenOrbis SDK Docker
         run: |
-          sudo apt-get update
-          sudo apt-get install -y \
-            build-essential \
-            cmake \
-            ninja-build \
-            pkg-config \
-            libpng-dev \
-            libjpeg-dev \
-            libfreetype6-dev \
-            python3 \
-            python3-pip \
-            git \
-            wget \
-            curl \
-            wine \
-            wine64
+          # Pull the OpenOrbis SDK image (has full toolchain + compiler)
+          docker pull ghcr.io/openorbis/openorbis-sdk:latest
 
-      - name: Download pre-built OpenOrbis SDK
-        run: |
-          wget -q https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain/releases/download/v0.5.4/toolchain-llvm-18.tar.gz
-          sudo tar -xzf toolchain-llvm-18.tar.gz -C /opt
-          sudo mv /opt/OpenOrbis/PS4Toolchain /opt/ps4sdk
-          echo "PS4_SDK_PATH=/opt/ps4sdk" >> $GITHUB_ENV
-
-      - name: Verify SDK
-        run: |
-          ls -la /opt/ps4sdk/
-          /opt/ps4sdk/bin/linux/create-gp4 --version
-          ls /opt/ps4sdk/lib/ | head -20
-
-      - name: Configure launcher build
-        run: |
-          cd ps4_launcher
-          mkdir -p build
-          cd build
-          cmake .. \
-            -DCMAKE_TOOLCHAIN_FILE=../toolchain.cmake \
-            -DPS4_SDK_PATH=/opt/ps4sdk \
-            -DCMAKE_BUILD_TYPE=Release \
-            -G Ninja
-
-      - name: Build launcher
-        run: |
-          cd ps4_launcher/build
-          ninja -j$(nproc)
+          # Build launcher
+          docker run --rm \
+            -v "$(pwd):/workspace" \
+            -w /workspace \
+            ghcr.io/openorbis/openorbis-sdk:latest \
+            bash -c "
+              export PATH=\$PATH:/lib/OpenOrbisSDK/bin/linux
+              cd /workspace/ps4_launcher
+              mkdir -p build && cd build
+              cmake .. -DCMAKE_TOOLCHAIN_FILE=../toolchain.cmake -DPS4_SDK_PATH=/lib/OpenOrbisSDK -DCMAKE_BUILD_TYPE=Release -G Ninja
+              ninja -j\$(nproc)
+            "
 
       - name: Create package structure
         run: |
-          cd ps4_launcher
-          mkdir -p package/eboot package/assets
-          cp build/bin/hxf_launcher package/eboot/eboot.bin
-          cp assets/icon0.png package/icon0.png 2>/dev/null || echo "Using default icon"
+          mkdir -p ps4_launcher/package/eboot ps4_launcher/package/assets
+          cp ps4_launcher/build/bin/hxf_launcher ps4_launcher/package/eboot/eboot.bin
+          cp ps4_launcher/assets/icon0.png ps4_launcher/package/icon0.png 2>/dev/null || echo "Using default icon"
 
-      - name: Build PKG with fake_pkg_generator
-        id: pkg
+      - name: Build PKG with orbis-pub-gen
         run: |
-          cd /tmp
-          git clone https://github.com/hokixiau/https-github.com-flatz-ps4_fake_pkg_generator fake_pkg_generator
-          cd fake_pkg_generator
-          make -j$(nproc)
-          sudo make install
+          # Create GP4
+          cat > /tmp/hxf_launcher.gp4 << 'EOF'
+Content-ID = XX0999-HXFLAUNCHER_00-HAXEFLIXELLAUN00
+Content-Type = Game
+Title = HaxeFlixel Launcher
+Version = 01.00
+Category = HG
+Parent-Level = 1
+Resolution = 1920x1080
+EOF
 
-          printf 'Content-ID = XX0999-HXFLAUNCHER_00-HAXEFLIXELLAUN00\nContent-Type = Game\nTitle = HaxeFlixel Launcher\nVersion = 01.00\nCategory = HG\nParent-Level = 1\nResolution = 1920x1080\n' > /tmp/hxf_launcher.gp4
+          # Use orbis-pub-gen from Docker (has full SDK)
+          docker run --rm \
+            -v "$(pwd):/workspace" \
+            -w /workspace \
+            ghcr.io/openorbis/openorbis-sdk:latest \
+            orbis-pub-gen -f /workspace/ps4_launcher/package -o /workspace/hxf_launcher.pkg
 
-          cd ps4_launcher
-          fake_pkg_generator /tmp/hxf_launcher.gp4 package hxf_launcher.pkg
           ls -la hxf_launcher.pkg
-          echo "PKG_PATH=ps4_launcher/hxf_launcher.pkg" >> $GITHUB_OUTPUT
 
       - name: Upload PKG artifact
         uses: actions/upload-artifact@v4
         with:
           name: hxf_launcher-pkg
-          path: ps4_launcher/hxf_launcher.pkg
+          path: hxf_launcher.pkg
           retention-days: 30
 
       - name: Create Release (on tag)
         if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v1
         with:
-          files: ps4_launcher/hxf_launcher.pkg
+          files: hxf_launcher.pkg
           generate_release_notes: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
