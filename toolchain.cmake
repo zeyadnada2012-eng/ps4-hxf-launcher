@@ -1,29 +1,25 @@
-# PS4 Toolchain for CMake
-# Place this in your PS4 SDK root or set CMAKE_TOOLCHAIN_FILE to this file
+# PS4 Toolchain for CMake - OpenOrbis SDK
+# Works with pre-built OpenOrbis toolchain from GitHub releases
 
 set(CMAKE_SYSTEM_NAME "PS4")
 set(CMAKE_SYSTEM_VERSION "1.0")
 set(CMAKE_SYSTEM_PROCESSOR "x86_64")
 
-# PS4 SDK Path - override with -DPS4_SDK_PATH=...
+# PS4 SDK Path
 if(NOT DEFINED PS4_SDK_PATH)
-    if(WIN32)
-        set(PS4_SDK_PATH "C:/ps4sdk" CACHE PATH "PS4 SDK Path")
-    else()
-        set(PS4_SDK_PATH "/opt/ps4sdk" CACHE PATH "PS4 SDK Path")
-    endif()
+    set(PS4_SDK_PATH "/opt/ps4sdk" CACHE PATH "PS4 SDK Path")
 endif()
 
 message(STATUS "Using PS4 SDK: ${PS4_SDK_PATH}")
 
-# Compiler
-set(CMAKE_C_COMPILER "${PS4_SDK_PATH}/bin/clang")
-set(CMAKE_CXX_COMPILER "${PS4_SDK_PATH}/bin/clang++")
-set(CMAKE_ASM_COMPILER "${PS4_SDK_PATH}/bin/clang")
-set(CMAKE_AR "${PS4_SDK_PATH}/bin/llvm-ar")
-set(CMAKE_RANLIB "${PS4_SDK_PATH}/bin/llvm-ranlib")
-set(CMAKE_OBJCOPY "${PS4_SDK_PATH}/bin/llvm-objcopy")
-set(CMAKE_STRIP "${PS4_SDK_PATH}/bin/llvm-strip")
+# Compiler (pre-built OpenOrbis toolchain)
+set(CMAKE_C_COMPILER "${PS4_SDK_PATH}/bin/linux/clang")
+set(CMAKE_CXX_COMPILER "${PS4_SDK_PATH}/bin/linux/clang++")
+set(CMAKE_ASM_COMPILER "${PS4_SDK_PATH}/bin/linux/clang")
+set(CMAKE_AR "${PS4_SDK_PATH}/bin/linux/llvm-ar")
+set(CMAKE_RANLIB "${PS4_SDK_PATH}/bin/linux/llvm-ranlib")
+set(CMAKE_OBJCOPY "${PS4_SDK_PATH}/bin/linux/llvm-objcopy")
+set(CMAKE_STRIP "${PS4_SDK_PATH}/bin/linux/llvm-strip")
 
 # Target triple
 set(PS4_TRIPLE "x86_64-scei-ps4")
@@ -56,7 +52,7 @@ add_compile_definitions(
 )
 
 # pkg-config
-set(PKG_CONFIG_EXECUTABLE "${PS4_SDK_PATH}/bin/pkg-config")
+set(PKG_CONFIG_EXECUTABLE "${PS4_SDK_PATH}/bin/linux/pkg-config")
 set(ENV{PKG_CONFIG_PATH} "${PS4_SDK_PATH}/lib/pkgconfig")
 
 # Helper function to find PS4 libraries
@@ -72,7 +68,7 @@ function(find_ps4_library name)
     endif()
 endfunction()
 
-# Find common PS4 libraries
+# Find common PS4 libraries (provided by pre-built OpenOrbis SDK)
 find_ps4_library(orbis2d)
 find_ps4_library(orbisAudio)
 find_ps4_library(orbisPad)
