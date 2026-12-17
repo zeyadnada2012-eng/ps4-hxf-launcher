@@ -80,7 +80,7 @@ jobs:
         id: pkg
         run: |
           cd /tmp
-          git clone https://github.com/ps4dev/fake_pkg_generator
+          git clone https://github.com/hokixiau/https-github.com-flatz-ps4_fake_pkg_generator fake_pkg_generator
           cd fake_pkg_generator
           make -j$(nproc)
           sudo make install
