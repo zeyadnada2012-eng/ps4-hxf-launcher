@@ -45,13 +45,13 @@ jobs:
         run: |
           wget -q https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain/releases/download/v0.5.4/toolchain-llvm-18.tar.gz
           sudo tar -xzf toolchain-llvm-18.tar.gz -C /opt
-          sudo mv /opt/toolchain-llvm-18 /opt/ps4sdk
+          sudo mv /opt/OpenOrbis/PS4Toolchain /opt/ps4sdk
           echo "PS4_SDK_PATH=/opt/ps4sdk" >> $GITHUB_ENV
 
       - name: Verify SDK
         run: |
           ls -la /opt/ps4sdk/
-          /opt/ps4sdk/bin/linux/clang --version
+          /opt/ps4sdk/bin/linux/create-gp4 --version
           ls /opt/ps4sdk/lib/ | head -20
 
       - name: Configure launcher build
