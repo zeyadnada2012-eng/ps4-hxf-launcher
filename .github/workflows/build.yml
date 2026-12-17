@@ -43,7 +43,6 @@ jobs:
 
       - name: Download pre-built OpenOrbis SDK
         run: |
-          # Download pre-built OpenOrbis toolchain (includes all liborbis libraries)
           wget -q https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain/releases/download/v0.5.4/toolchain-llvm-18.tar.gz
           sudo tar -xzf toolchain-llvm-18.tar.gz -C /opt
           sudo mv /opt/toolchain-llvm-18 /opt/ps4sdk
