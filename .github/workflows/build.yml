@@ -88,17 +88,17 @@ jobs:
           cp assets/icon0.png package/icon0.png 2>/dev/null || echo "Using default icon"
 
           # Create param.sfo
-          cat > package/param.sfo << 'EOF'
-    <?xml version="1.0" encoding="utf-8"?>
-    <paramsfo>
-      <param key="TITLE_ID" value="HXFLAUNCHER" />
-      <param key="TITLE" value="HaxeFlixel Launcher" />
-      <param key="VERSION" value="01.00" />
-      <param key="CATEGORY" value="HG" />
-      <param key="PARENTAL_LEVEL" value="1" />
-      <param key="RESOLUTION" value="1920x1080" />
-    </paramsfo>
-    EOF
+          cat > package/param.sfo << 'PARAM_SFO_EOF'
+<?xml version="1.0" encoding="utf-8"?>
+<paramsfo>
+  <param key="TITLE_ID" value="HXFLAUNCHER" />
+  <param key="TITLE" value="HaxeFlixel Launcher" />
+  <param key="VERSION" value="01.00" />
+  <param key="CATEGORY" value="HG" />
+  <param key="PARENTAL_LEVEL" value="1" />
+  <param key="RESOLUTION" value="1920x1080" />
+</paramsfo>
+PARAM_SFO_EOF
 
       - name: Build PKG with fake_pkg_generator
         id: pkg
@@ -111,15 +111,15 @@ jobs:
           sudo make install
 
           # Create GP4 file
-          cat > /tmp/hxf_launcher.gp4 << 'EOF'
-    Content-ID = XX0999-HXFLAUNCHER_00-HAXEFLIXELLAUN00
-    Content-Type = Game
-    Title = HaxeFlixel Launcher
-    Version = 01.00
-    Category = HG
-    Parent-Level = 1
-    Resolution = 1920x1080
-    EOF
+          cat > /tmp/hxf_launcher.gp4 << 'GP4_EOF'
+Content-ID = XX0999-HXFLAUNCHER_00-HAXEFLIXELLAUN00
+Content-Type = Game
+Title = HaxeFlixel Launcher
+Version = 01.00
+Category = HG
+Parent-Level = 1
+Resolution = 1920x1080
+GP4_EOF
 
           # Generate PKG
           cd ps4_launcher
@@ -175,67 +175,67 @@ jobs:
       - name: Setup PS4 toolchain for Haxe
         run: |
           mkdir -p ~/.haxe
-          cat > ~/.hxcpp_config.xml << 'EOF'
-    <?xml version="1.0" encoding="utf-8"?>
-    <xml>
-      <section id="ps4">
-        <set name="PS4_SDK_PATH" value="/opt/ps4sdk" />
-        <set name="compiler" value="clang" />
-        <set name="cflags" value="-target x86_64-scei-ps4 -fPIC -O2 -pipe" />
-        <set name="cppflags" value="-target x86_64-scei-ps4 -fPIC -O2 -pipe -std=c++17" />
-        <set name="ldflags" value="-target x86_64-scei-ps4 -Wl,--gc-sections" />
-        <set name="ar" value="llvm-ar" />
-        <set name="ranlib" value="llvm-ranlib" />
-      </section>
-    </xml>
-    EOF
+          cat > ~/.hxcpp_config.xml << 'HXCPP_EOF'
+<?xml version="1.0" encoding="utf-8"?>
+<xml>
+  <section id="ps4">
+    <set name="PS4_SDK_PATH" value="/opt/ps4sdk" />
+    <set name="compiler" value="clang" />
+    <set name="cflags" value="-target x86_64-scei-ps4 -fPIC -O2 -pipe" />
+    <set name="cppflags" value="-target x86_64-scei-ps4 -fPIC -O2 -pipe -std=c++17" />
+    <set name="ldflags" value="-target x86_64-scei-ps4 -Wl,--gc-sections" />
+    <set name="ar" value="llvm-ar" />
+    <set name="ranlib" value="llvm-ranlib" />
+  </section>
+</xml>
+HXCPP_EOF
 
       - name: Build example game
         run: |
           cd ps4_launcher/docs
           # Create a minimal example game
           mkdir -p example_game/source
-          cat > example_game/project.xml << 'EOF'
-    <?xml version="1.0" encoding="utf-8"?>
-    <project>
-      <meta title="HxF Example" package="com.example.hxf" version="1.0.0" />
-      <app main="Main" file="HxFExample" path="export" />
-      <target name="ps4" if="ps4">
-        <compilerflag value="-DPS4 -DORBIS" />
-        <compilerflag value="-target x86_64-scei-ps4" />
-        <compilerflag value="-lorbis2d -lorbisAudio -lorbisPad -lorbisFile -lorbisGl" />
-        <compilerflag value="-lSceSystemService_stub -lScePad_stub -lSceAudio_stub -lSceVideoOut_stub" />
-      </target>
-      <haxelib name="flixel" />
-      <haxelib name="openfl" />
-      <haxelib name="lime" />
-      <source path="source" />
-      <window if="ps4" width="1920" height="1080" fullscreen="true" vsync="true" hardware="true" />
-    </project>
-    EOF
+          cat > example_game/project.xml << 'PROJECT_XML_EOF'
+<?xml version="1.0" encoding="utf-8"?>
+<project>
+  <meta title="HxF Example" package="com.example.hxf" version="1.0.0" />
+  <app main="Main" file="HxFExample" path="export" />
+  <target name="ps4" if="ps4">
+    <compilerflag value="-DPS4 -DORBIS" />
+    <compilerflag value="-target x86_64-scei-ps4" />
+    <compilerflag value="-lorbis2d -lorbisAudio -lorbisPad -lorbisFile -lorbisGl" />
+    <compilerflag value="-lSceSystemService_stub -lScePad_stub -lSceAudio_stub -lSceVideoOut_stub" />
+  </target>
+  <haxelib name="flixel" />
+  <haxelib name="openfl" />
+  <haxelib name="lime" />
+  <source path="source" />
+  <window if="ps4" width="1920" height="1080" fullscreen="true" vsync="true" hardware="true" />
+</project>
+PROJECT_XML_EOF
 
-          cat > example_game/source/Main.hx << 'EOF'
-    package;
-    import flixel.FlxGame;
-    import flixel.FlxState;
-    import openfl.display.Sprite;
+          cat > example_game/source/Main.hx << 'MAIN_HX_EOF'
+package;
+import flixel.FlxGame;
+import flixel.FlxState;
+import openfl.display.Sprite;
 
-    class Main extends Sprite {
-      public function new() {
-        super();
-        addChild(new FlxGame(0, 0, PlayState, 1, 60, 60, false, false));
-      }
-    }
+class Main extends Sprite {
+  public function new() {
+    super();
+    addChild(new FlxGame(0, 0, PlayState, 1, 60, 60, false, false));
+  }
+}
 
-    class PlayState extends FlxState {
-      override public function create() {
-        super.create();
-        var text = new flixel.text.FlxText(0, 0, FlxG.width, "HaxeFlixel on PS4!", 48);
-        text.screenCenter();
-        add(text);
-      }
-    }
-    EOF
+class PlayState extends FlxState {
+  override public function create() {
+    super.create();
+    var text = new flixel.text.FlxText(0, 0, FlxG.width, "HaxeFlixel on PS4!", 48);
+    text.screenCenter();
+    add(text);
+  }
+}
+MAIN_HX_EOF
 
           cd example_game
           lime build ps4 -release -v
@@ -250,15 +250,15 @@ jobs:
 
       - name: Build example game PKG
         run: |
-          cat > /tmp/hxf_example.gp4 << 'EOF'
-    Content-ID = XX0999-HXFEXAMPLE_00-HAXEFLIXELEXAM00
-    Content-Type = Game
-    Title = HxF Example Game
-    Version = 01.00
-    Category = HG
-    Parent-Level = 1
-    Resolution = 1920x1080
-    EOF
+          cat > /tmp/hxf_example.gp4 << 'EXAMPLE_GP4_EOF'
+Content-ID = XX0999-HXFEXAMPLE_00-HAXEFLIXELEXAM00
+Content-Type = Game
+Title = HxF Example Game
+Version = 01.00
+Category = HG
+Parent-Level = 1
+Resolution = 1920x1080
+EXAMPLE_GP4_EOF
 
           cd ps4_launcher
           fake_pkg_generator /tmp/hxf_example.gp4 packaged_example hxf_example.pkg
