@@ -38,8 +38,8 @@ jobs:
             git \
             wget \
             curl \
-            wine64 \
-            wine32
+            wine \
+            wine64
 
       - name: Download pre-built OpenOrbis SDK
         run: |
