@@ -37,7 +37,9 @@ jobs:
             python3-pip \
             git \
             wget \
-            curl
+            curl \
+            wine64 \
+            wine32
 
       - name: Download pre-built OpenOrbis SDK
         run: |
