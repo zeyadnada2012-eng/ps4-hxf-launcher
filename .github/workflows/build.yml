@@ -95,7 +95,7 @@ jobs:
   Category = HG
   Parent-Level = 1
   Resolution = 1920x1080
-  EOF
+EOF
 
           cd ps4_launcher
           fake_pkg_generator /tmp/hxf_launcher.gp4 package hxf_launcher.pkg
